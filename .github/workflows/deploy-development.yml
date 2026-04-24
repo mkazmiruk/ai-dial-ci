@@ -1,0 +1,41 @@
+name: Deploy App to Environment
+
+on:
+  workflow_call:
+    inputs:
+      gitlab-project-id:
+        type: string
+        description: The ID or path of the project owned by the authenticated user
+        required: true
+      gitlab-project-ref:
+        type: string
+        description: The branch or tag to run the pipeline on
+        default: "master"
+      environment-name:
+        type: string
+        description: The GitHub environment name to use for the deployment
+        default: "development"
+    secrets:
+      DEPLOY_HOST:
+        required: true
+      DEPLOY_TRIGGER_TOKEN:
+        required: true
+      DEPLOY_ACCESS_TOKEN:
+        required: true
+
+jobs:
+  trigger-pipeline:
+    runs-on: ubuntu-latest
+    concurrency: ${{ inputs.environment-name }}
+    environment:
+      name: ${{ inputs.environment-name }}
+    steps:
+      - name: Deploy environment
+        id: deploy
+        uses: digital-blueprint/gitlab-pipeline-trigger-action@c59b56e9d2688ab42c1304322ac8831a4ef6f7d2 # v1.4.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          trigger_token: ${{ secrets.DEPLOY_TRIGGER_TOKEN }}
+          access_token: ${{ secrets.DEPLOY_ACCESS_TOKEN }}
+          id: ${{ inputs.gitlab-project-id }}
+          ref: ${{ inputs.gitlab-project-ref }}
